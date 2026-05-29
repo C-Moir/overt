@@ -5,7 +5,37 @@ import type { ParseResult } from '@/lib/parsers/types';
 
 type Stage = 'idle' | 'parsing' | 'generating' | 'done' | 'error';
 
-// Very simple markdown-ish section renderer
+const MODELS = [
+  {
+    id: 'anthropic/claude-opus-4',
+    label: 'Claude Opus 4',
+    tag: 'Best',
+    note: 'Deepest analysis. ~60s.',
+    tagClass: 'bg-indigo-900 text-indigo-300 border-indigo-700',
+  },
+  {
+    id: 'anthropic/claude-sonnet-4-5',
+    label: 'Claude Sonnet 4.5',
+    tag: 'Fast',
+    note: 'Good results. ~20s.',
+    tagClass: 'bg-slate-800 text-slate-300 border-slate-700',
+  },
+  {
+    id: 'google/gemini-2.5-pro',
+    label: 'Gemini 2.5 Pro',
+    tag: 'Alt',
+    note: 'Google\'s best. ~30s.',
+    tagClass: 'bg-slate-800 text-slate-300 border-slate-700',
+  },
+  {
+    id: 'openai/gpt-4o',
+    label: 'GPT-4o',
+    tag: 'Alt',
+    note: 'OpenAI. ~25s.',
+    tagClass: 'bg-slate-800 text-slate-300 border-slate-700',
+  },
+] as const;
+
 function ReportSection({ title, children }: { title: string; children: string }) {
   return (
     <div className="space-y-2">
@@ -29,7 +59,6 @@ function parseReport(raw: string) {
 }
 
 function ScoreBlock({ raw }: { raw: string }) {
-  // Extract "79/100 — Advanced Case" and headline quote from Score section
   const lines = raw.split('\n').filter(Boolean);
   const scoreLine = lines[0] ?? '';
   const quote = lines.slice(1).join(' ').trim();
@@ -54,11 +83,47 @@ function ScoreBlock({ raw }: { raw: string }) {
   );
 }
 
+function ModelSelector({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  return (
+    <div className="space-y-2">
+      <p className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Model</p>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {MODELS.map(m => (
+          <button
+            key={m.id}
+            onClick={() => onChange(m.id)}
+            className={`rounded-xl border px-3 py-3 text-left transition-colors ${
+              value === m.id
+                ? 'border-indigo-600 bg-indigo-950/60'
+                : 'border-slate-800 bg-slate-900/50 hover:border-slate-700'
+            }`}
+          >
+            <div className="flex items-center gap-1.5 mb-1">
+              <span className="text-xs font-medium text-white truncate">{m.label}</span>
+              <span className={`shrink-0 text-xs border rounded-full px-1.5 py-px ${m.tagClass}`}>
+                {m.tag}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500">{m.note}</p>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function Dashboard() {
   const [stage, setStage] = useState<Stage>('idle');
   const [error, setError] = useState('');
   const [parseResult, setParseResult] = useState<ParseResult | null>(null);
   const [reportRaw, setReportRaw] = useState('');
+  const [selectedModel, setSelectedModel] = useState<string>(MODELS[0].id);
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function handleFile(file: File) {
@@ -67,7 +132,6 @@ export default function Dashboard() {
     setReportRaw('');
 
     try {
-      // Step 1: parse the export
       const fd = new FormData();
       fd.append('file', file);
       const parseRes = await fetch('/api/upload', { method: 'POST', body: fd });
@@ -78,7 +142,6 @@ export default function Dashboard() {
       const parsed: ParseResult = await parseRes.json();
       setParseResult(parsed);
 
-      // Step 2: stream report generation
       setStage('generating');
       const genRes = await fetch('/api/generate', {
         method: 'POST',
@@ -86,6 +149,7 @@ export default function Dashboard() {
         body: JSON.stringify({
           messages: parsed.messages,
           stats: parsed.stats,
+          model: selectedModel,
         }),
       });
 
@@ -130,20 +194,22 @@ export default function Dashboard() {
     <div className="min-h-screen bg-slate-950 text-white px-6 py-16">
       <div className="max-w-3xl mx-auto space-y-10">
 
-        {/* Header */}
         <div>
           <div className="text-xs text-slate-500 font-mono mb-2">OVERT · PSYCH REVIEW</div>
           <h1 className="text-3xl font-bold">Your report</h1>
           {parseResult && (
             <p className="text-slate-400 text-sm mt-2">
-              {parseResult.stats.totalMessages} messages · {parseResult.stats.totalConversations} conversations · {parseResult.stats.provider}
+              {parseResult.stats.totalMessages.toLocaleString()} messages ·{' '}
+              {parseResult.stats.totalConversations.toLocaleString()} conversations ·{' '}
+              {parseResult.stats.provider}
             </p>
           )}
         </div>
 
-        {/* Upload */}
         {(stage === 'idle' || stage === 'error') && (
-          <div>
+          <div className="space-y-6">
+            <ModelSelector value={selectedModel} onChange={setSelectedModel} />
+
             <div
               className="border-2 border-dashed border-slate-700 rounded-2xl p-12 text-center cursor-pointer hover:border-indigo-600 transition-colors"
               onClick={() => fileRef.current?.click()}
@@ -153,7 +219,8 @@ export default function Dashboard() {
               <div className="text-4xl mb-4">📁</div>
               <p className="text-slate-300 font-medium">Drop your export here or click to browse</p>
               <p className="text-slate-500 text-sm mt-2">
-                ChatGPT: <span className="font-mono">data-export.zip</span> &nbsp;·&nbsp;
+                ChatGPT: <span className="font-mono">data-export.zip</span>
+                &nbsp;·&nbsp;
                 Claude: <span className="font-mono">conversations.json</span>
               </p>
               <input
@@ -166,17 +233,22 @@ export default function Dashboard() {
             </div>
 
             {error && (
-              <p className="mt-4 text-red-400 text-sm text-center">{error}</p>
+              <p className="text-red-400 text-sm text-center">{error}</p>
             )}
 
-            <div className="mt-6 text-xs text-slate-600 text-center space-y-1">
-              <p>How to export — <a href="https://chat.openai.com/#settings/DataControls" target="_blank" rel="noreferrer" className="underline">ChatGPT</a>: Settings → Data Controls → Export data</p>
-              <p><a href="https://claude.ai/settings/account" target="_blank" rel="noreferrer" className="underline">Claude</a>: Settings → Account → Export data</p>
+            <div className="text-xs text-slate-600 text-center space-y-1">
+              <p>
+                <a href="https://chat.openai.com/#settings/DataControls" target="_blank" rel="noreferrer" className="underline">ChatGPT</a>
+                {' '}→ Settings → Data Controls → Export data
+              </p>
+              <p>
+                <a href="https://claude.ai/settings/account" target="_blank" rel="noreferrer" className="underline">Claude</a>
+                {' '}→ Settings → Account → Export data
+              </p>
             </div>
           </div>
         )}
 
-        {/* Parsing */}
         {stage === 'parsing' && (
           <div className="text-center py-16">
             <div className="text-2xl mb-4 animate-pulse">📂</div>
@@ -184,18 +256,15 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* Generating - stream as it comes in */}
         {(stage === 'generating' || stage === 'done') && (
           <div className="border border-indigo-800/50 rounded-2xl bg-slate-900 overflow-hidden">
 
-            {/* Score block at top if we have it */}
             {scoreSection && (
               <div className="border-b border-slate-800 px-8 py-6">
                 <ScoreBlock raw={scoreSection.body} />
               </div>
             )}
 
-            {/* Body sections */}
             <div className="px-8 py-6 space-y-8">
               {bodySections.map(s => (
                 <ReportSection key={s.title} title={s.title}>
@@ -203,7 +272,6 @@ export default function Dashboard() {
                 </ReportSection>
               ))}
 
-              {/* Streaming cursor */}
               {stage === 'generating' && (
                 <span className="inline-block w-2 h-4 bg-indigo-400 animate-pulse ml-1" />
               )}
@@ -211,14 +279,12 @@ export default function Dashboard() {
 
             {stage === 'done' && (
               <div className="border-t border-slate-800 px-8 py-5 bg-slate-950/50 flex items-center justify-between gap-4">
-                <p className="text-xs text-slate-500">
-                  Generated from your conversation history. Not stored.
-                </p>
+                <p className="text-xs text-slate-500">Generated from your data. Not stored.</p>
                 <button
                   onClick={() => { setStage('idle'); setParseResult(null); setReportRaw(''); }}
                   className="text-xs text-slate-400 hover:text-white transition-colors underline"
                 >
-                  Run again with different data
+                  Run again
                 </button>
               </div>
             )}
