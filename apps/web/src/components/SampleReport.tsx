@@ -120,29 +120,8 @@ export function SampleReport() {
               </div>
             </div>
 
-            <div className="space-y-3 border border-slate-800 rounded-lg p-4 bg-slate-950/40">
-              <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                Signals assessed - not weighted
-              </h4>
-              <p className="text-slate-400 text-xs">
-                The following were observed but judged insufficient for a finding on their own.
-              </p>
-              <div className="space-y-3 pl-3 border-l border-slate-700">
-                <div>
-                  <p className="text-xs text-slate-500 italic">
-                    "OKAY SO I JUST WANT TO UNDERSTAND WHY THIS KEEPS FAILING. CAPS LOCK IS STUCK ON,
-                    NOT YELLING, WILL FIX IN A SEC."
-                    <span className="not-italic text-slate-600"> — conversation 103</span>
-                  </p>
-                  <p className="text-xs text-slate-600 mt-1">
-                    Message is in caps due to keyboard state, explicitly stated in the message.
-                    No emotional signal — not weighted.
-                  </p>
-                </div>
-              </div>
-            </div>
 
-            <div className="border-t border-slate-800 pt-6">
+<div className="border-t border-slate-800 pt-6">
               <blockquote className="text-slate-400 italic border-l-2 border-indigo-600 pl-4 text-sm">
                 "Doughboy is gone, but the digital obsession is real. The tool changes,
                 the pattern does not."
