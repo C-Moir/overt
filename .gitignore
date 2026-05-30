@@ -7,3 +7,10 @@ dist/
 *.env
 .vercel
 .turbo
+
+# local dev/test artifacts
+/run-report.mjs
+/make-sample-export.mjs
+/sample-chatgpt-export.zip
+apps/web/test-report.ts
+/.remember/

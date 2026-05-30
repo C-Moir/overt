@@ -1,9 +1,18 @@
 const BASE_URL = 'https://openrouter.ai/api/v1';
 
-// Report generation model. Opus 4.8 is the flagship — needed for the contextual
-// judgment the Psych Review relies on (e.g. discounting caps-lock as non-signal).
-// Overridable via env without a code change.
-export const REPORT_MODEL = process.env.OPENROUTER_MODEL || 'anthropic/claude-opus-4.8';
+// Model tiers. Judgment-heavy reports run on Opus 4.8 (the contextual reasoning
+// the Psych Review relies on, e.g. discounting caps-lock as non-signal). Cheaper
+// models handle counting and summarising. Each overridable via env.
+export const MODELS = {
+  opus:   process.env.OPENROUTER_MODEL_OPUS   || 'anthropic/claude-opus-4.8',
+  sonnet: process.env.OPENROUTER_MODEL_SONNET || 'anthropic/claude-sonnet-4.5',
+  flash:  process.env.OPENROUTER_MODEL_FLASH  || 'google/gemini-2.0-flash-001',
+} as const;
+
+export type ModelTier = keyof typeof MODELS;
+
+// Back-compat default for any single-report path.
+export const REPORT_MODEL = MODELS.opus;
 
 interface OpenRouterMessage {
   role: 'system' | 'user' | 'assistant';

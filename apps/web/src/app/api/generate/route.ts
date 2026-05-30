@@ -1,31 +1,27 @@
 // POST /api/generate
-// Body: { messages, stats, sessionId }
-// Verifies the Stripe session is paid, then streams the Psych Review markdown.
+// Body: { reportId, messages, stats, sessionId, prior? }
+// Verifies payment, routes to the right model for the report, streams markdown.
 
-import { streamCompletion, REPORT_MODEL } from '@/lib/openrouter';
-import { buildPsychReviewPrompt } from '@/lib/prompts/psych-review';
+import { streamCompletion, MODELS } from '@/lib/openrouter';
+import { getReport } from '@/lib/reports/registry';
 import { isSessionPaid } from '@/lib/verify-payment';
 import type { UserMessage } from '@/lib/parsers/types';
+import type { CorpusStats } from '@/lib/reports/types';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
 interface RequestBody {
+  reportId?: string;
   messages: UserMessage[];
-  stats: {
-    totalMessages: number;
-    totalConversations: number;
-    oldestDate: string;
-    newestDate: string;
-  };
+  stats: CorpusStats;
   sessionId?: string;
+  prior?: string;
 }
 
 export async function POST(req: Request) {
   const apiKey = process.env.OPENROUTER_API_KEY;
-  if (!apiKey) {
-    return new Response('OPENROUTER_API_KEY not configured', { status: 500 });
-  }
+  if (!apiKey) return new Response('OPENROUTER_API_KEY not configured', { status: 500 });
 
   let body: RequestBody;
   try {
@@ -39,13 +35,16 @@ export async function POST(req: Request) {
     return new Response('Payment required', { status: 402 });
   }
 
-  const { messages, stats } = body;
-  if (!messages?.length) {
-    return new Response('No messages provided', { status: 400 });
-  }
+  const report = getReport(body.reportId ?? 'psych-review');
+  if (!report) return new Response('Unknown report', { status: 400 });
 
-  const prompt = buildPsychReviewPrompt(messages, stats);
-  const stream = streamCompletion(prompt, REPORT_MODEL, apiKey);
+  // NOTE: entry-tier sessions unlock 'entry' reports. 'all' reports require a
+  // subscription entitlement — enforced once accounts/subscriptions land.
+
+  if (!body.messages?.length) return new Response('No messages provided', { status: 400 });
+
+  const prompt = report.buildPrompt(body.messages, body.stats, body.prior);
+  const stream = streamCompletion(prompt, MODELS[report.model], apiKey);
 
   return new Response(stream, {
     headers: {

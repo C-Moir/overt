@@ -31,12 +31,20 @@ function Nav() {
             overt
           </span>
         </Link>
-        <Link
-          href="/get-report"
-          className="text-sm bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-lg font-medium transition-colors"
-        >
-          Get your report — $20
-        </Link>
+        <div className="flex items-center gap-4">
+          <Link
+            href="/sign-in"
+            className="text-sm text-slate-400 hover:text-white transition-colors"
+          >
+            Sign in
+          </Link>
+          <Link
+            href="/get-report"
+            className="text-sm bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-lg font-medium transition-colors"
+          >
+            Get your report — $20
+          </Link>
+        </div>
       </div>
     </header>
   );
@@ -48,7 +56,7 @@ function Hero() {
       <div className="max-w-3xl mx-auto">
         <div className="inline-flex items-center gap-2 text-xs font-medium text-indigo-400 bg-indigo-950 border border-indigo-800 rounded-full px-3 py-1 mb-8">
           <span className="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-pulse" />
-          Reads your ChatGPT history
+          ChatGPT · Claude · Gemini · Grok
         </div>
         <h1 className="text-5xl sm:text-6xl font-bold tracking-tight text-white leading-tight mb-6">
           What do your AI conversations
@@ -56,9 +64,9 @@ function Hero() {
           <span className="text-indigo-400">say about you?</span>
         </h1>
         <p className="text-xl text-slate-400 leading-relaxed mb-10 max-w-2xl mx-auto">
-          Upload your ChatGPT export. Overt reads what you actually said and
-          writes one report that tells you something true about how you think,
-          work, and get stuck.
+          Upload your exports. Overt reads all of them — every provider, every
+          account — and generates reports that tell you something true about how
+          you think, work, and get stuck.
         </p>
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
           <Link
@@ -87,17 +95,17 @@ function HowItWorks() {
     {
       n: "01",
       title: "Export your data",
-      body: "In ChatGPT: Settings → Data Controls → Export data. The download link arrives by email, usually within a few minutes.",
+      body: "Download your conversation history from ChatGPT, Claude, Gemini, and Grok. Takes about 2 minutes per provider. All official export formats are supported.",
     },
     {
       n: "02",
-      title: "Pay and upload",
-      body: "Twenty dollars, no account. Drop the export ZIP into Overt. It's processed in memory to generate your report and not stored afterwards.",
+      title: "Upload the ZIPs",
+      body: "Drop one or more export files into Overt. Everything is processed on our servers, encrypted in transit and at rest. We do not train on your data.",
     },
     {
       n: "03",
-      title: "Read it",
-      body: "One LLM-generated report: behavioural patterns, communication style, blind spots, and a score. Specific and evidence-backed — not a personality quiz.",
+      title: "Read your reports",
+      body: "Eight LLM-generated reports across behaviour, skills, career readiness, and growth. Specific and evidence-backed — not generic personality profiling.",
     },
   ];
 
@@ -128,28 +136,28 @@ function HowItWorks() {
 function FAQ() {
   const items = [
     {
-      q: "What do I need to upload?",
-      a: "Your ChatGPT export ZIP. In ChatGPT go to Settings → Data Controls → Export data, then upload the file that lands in your email. That's it.",
+      q: "What providers are supported?",
+      a: "ChatGPT (OpenAI), Claude (Anthropic), Gemini (Google Takeout), and Grok (xAI). Multi-account is supported — if you created multiple accounts to dodge rate limits, upload them all.",
     },
     {
-      q: "Is my data stored?",
-      a: "No. Your export is parsed in memory to generate the report and discarded after the request. Generating the report does require sending a representative sample of your messages to an LLM provider (Anthropic, via OpenRouter) — you consent to this explicitly at checkout.",
+      q: "Is my data private?",
+      a: "Your data is encrypted at rest and in transit. We do not train on it and do not share it. Reports require sending your conversation content to an LLM provider (OpenRouter / Anthropic) — you consent to this explicitly at upload. Data is deleted within 30 days of account cancellation.",
     },
     {
-      q: "How long does it take?",
-      a: "About a minute. The report streams in as it's written, so you start reading before it's finished.",
+      q: "What is live sync?",
+      a: "Developer and All Reports subscribers can install a small local daemon (overt-sync) that watches their ~/.claude/projects/ directory. New Claude Code sessions flow into Overt automatically — no ZIP export needed. Reports regenerate on cadence.",
     },
     {
-      q: "Which model writes the report?",
-      a: "Claude Opus — Anthropic's most capable model. It's the one that can hold context properly, like discounting a message that's in caps because you said your caps lock was stuck.",
+      q: "How accurate is the Gemini threading?",
+      a: "Google Takeout's Gemini export has no conversation grouping — prompts are flat HTML. Overt clusters them by 15-minute time gaps. Accuracy is roughly 80%. This is disclosed in your report if Gemini data is present.",
     },
     {
-      q: "Will it be nice to me?",
-      a: "No. It's direct and evidence-backed — every claim is tied to something you actually wrote. If you want flattery, this isn't it.",
+      q: "Can I share my reports?",
+      a: "The Employer Profile report on All Reports and above generates a shareable link. You control who sees it and can revoke access any time.",
     },
     {
-      q: "What about Claude, Gemini, Grok?",
-      a: "ChatGPT only for now. Other providers are coming once the core report is proven. If you want one, get the ChatGPT report first and tell us.",
+      q: "What is the Coach tier for?",
+      a: "Career coaches, productivity coaches, and anyone who consults on AI adoption. You get up to 20 client profiles with their own report suites and PDF exports. Clients do not need their own Overt account.",
     },
   ];
 
