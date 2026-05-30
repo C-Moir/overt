@@ -1,16 +1,9 @@
 const BASE_URL = 'https://openrouter.ai/api/v1';
 
-// Model routing by report type
-export const MODELS = {
-  // Heavy reasoning — psych review, psychosis score
-  opus:   'anthropic/claude-opus-4',
-  // Pattern analysis, summaries
-  sonnet: 'anthropic/claude-sonnet-4-5',
-  // Counting, categorising, fast tasks
-  flash:  'google/gemini-2.0-flash-001',
-} as const;
-
-export type ModelTier = keyof typeof MODELS;
+// Report generation model. Opus 4.8 is the flagship — needed for the contextual
+// judgment the Psych Review relies on (e.g. discounting caps-lock as non-signal).
+// Overridable via env without a code change.
+export const REPORT_MODEL = process.env.OPENROUTER_MODEL || 'anthropic/claude-opus-4.8';
 
 interface OpenRouterMessage {
   role: 'system' | 'user' | 'assistant';
@@ -20,7 +13,7 @@ interface OpenRouterMessage {
 // Returns a ReadableStream of text chunks (decoded SSE delta content).
 export function streamCompletion(
   prompt: string,
-  model: string = MODELS.opus,
+  model: string = REPORT_MODEL,
   apiKey: string,
 ): ReadableStream<Uint8Array> {
   const messages: OpenRouterMessage[] = [
@@ -45,7 +38,7 @@ export function streamCompletion(
             model,
             messages,
             stream: true,
-            max_tokens: 2000,
+            max_tokens: 4000,
           }),
         });
       } catch (err) {

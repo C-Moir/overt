@@ -7,45 +7,17 @@ interface Stats {
   newestDate: string;
 }
 
-// Pick a representative sample: 70% most recent, 30% from older history.
-// Cap at MAX_CHARS total.
-const MAX_CHARS = 60_000;
-
-function selectSample(messages: UserMessage[]): UserMessage[] {
-  if (!messages.length) return [];
-
-  const recent = messages.slice(0, Math.floor(messages.length * 0.7));
-  const older  = messages.slice(Math.floor(messages.length * 0.7));
-
-  // Shuffle older so we don't just take the newest of the old
-  const shuffledOlder = [...older].sort(() => Math.random() - 0.5);
-
-  const pool = [
-    ...recent,
-    ...shuffledOlder.slice(0, Math.ceil(messages.length * 0.3)),
-  ];
-
-  let chars = 0;
-  const selected: UserMessage[] = [];
-  for (const m of pool) {
-    if (chars + m.text.length > MAX_CHARS) break;
-    selected.push(m);
-    chars += m.text.length;
-  }
-  return selected;
-}
-
+// Builds the Psych Review prompt. `messages` is the already-sampled set the
+// caller wants analysed; `stats` describes the full corpus it was drawn from.
 export function buildPsychReviewPrompt(messages: UserMessage[], stats: Stats): string {
-  const sample = selectSample(messages);
-
-  const formatted = sample
+  const formatted = messages
     .map(m => `[${m.date}] ${m.text}`)
     .join('\n\n---\n\n');
 
   return `You are generating a psychological profile of a person based on their AI conversation history.
 
 CORPUS STATISTICS:
-- User messages analysed: ${stats.totalMessages} (showing ${sample.length} in this prompt)
+- User messages in corpus: ${stats.totalMessages} (showing ${messages.length} representative messages below)
 - Conversations: ${stats.totalConversations}
 - Date range: ${stats.oldestDate} to ${stats.newestDate}
 

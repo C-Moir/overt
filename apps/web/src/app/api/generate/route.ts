@@ -1,11 +1,13 @@
 // POST /api/generate
-// Body: { messages: UserMessage[], stats: Stats, model?: string }
-// Streams the raw markdown report text back to the client.
+// Body: { messages, stats, sessionId }
+// Verifies the Stripe session is paid, then streams the Psych Review markdown.
 
-import { streamCompletion, MODELS } from '@/lib/openrouter';
+import { streamCompletion, REPORT_MODEL } from '@/lib/openrouter';
 import { buildPsychReviewPrompt } from '@/lib/prompts/psych-review';
+import { isSessionPaid } from '@/lib/verify-payment';
 import type { UserMessage } from '@/lib/parsers/types';
 
+export const runtime = 'nodejs';
 export const maxDuration = 60;
 
 interface RequestBody {
@@ -16,7 +18,7 @@ interface RequestBody {
     oldestDate: string;
     newestDate: string;
   };
-  model?: string;
+  sessionId?: string;
 }
 
 export async function POST(req: Request) {
@@ -32,16 +34,18 @@ export async function POST(req: Request) {
     return new Response('Invalid JSON', { status: 400 });
   }
 
-  const { messages, stats, model } = body;
+  // Payment gate — re-verified server-side so the API can't be called directly.
+  if (!(await isSessionPaid(body.sessionId))) {
+    return new Response('Payment required', { status: 402 });
+  }
 
+  const { messages, stats } = body;
   if (!messages?.length) {
     return new Response('No messages provided', { status: 400 });
   }
 
   const prompt = buildPsychReviewPrompt(messages, stats);
-  const chosenModel = model ?? MODELS.opus;
-
-  const stream = streamCompletion(prompt, chosenModel, apiKey);
+  const stream = streamCompletion(prompt, REPORT_MODEL, apiKey);
 
   return new Response(stream, {
     headers: {
